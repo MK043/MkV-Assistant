@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../../components/Navbar/Navbar';
 import { useApp } from '../../context/AppContext';
+import { calculateScaledBudget, evaluateAutoRules } from '../../services/businessLogic';
 import styles from './Campaigns.module.css';
 
 export default function Campaigns() {
@@ -32,6 +33,7 @@ export default function Campaigns() {
     handleDuplicateCampaign,
     handleDeleteCampaign,
     handleSimulateLiveTick,
+    handleApplyAutoRules,
     handleUpdateCampaign,
     setEditingCampaign,
     liveAlert,
@@ -131,10 +133,15 @@ export default function Campaigns() {
 
   // In-line fast budget scaler (+10% / -10%)
   const handleQuickScale = async (campaign, percentChange) => {
-    const currentBudget = Number(campaign.budget) || 50;
-    const newBudget = Math.max(10, Math.round(currentBudget * (1 + percentChange / 100)));
+    const newBudget = calculateScaledBudget(campaign.budget || 50, percentChange);
     await handleUpdateCampaign(campaign.id, { budget: newBudget });
   };
+
+  // Real-time preview of Auto-Rules engine
+  const autoRulesPreview = useMemo(
+    () => evaluateAutoRules(campaigns, { cpaGuardActive, roasScalerActive }),
+    [campaigns, cpaGuardActive, roasScalerActive]
+  );
 
   // Bulk actions handlers
   const handleToggleSelectAll = () => {
@@ -164,8 +171,7 @@ export default function Campaigns() {
     for (const id of selectedIds) {
       const campaign = campaigns.find((c) => c.id === id);
       if (campaign) {
-        const currentBudget = Number(campaign.budget) || 50;
-        const newBudget = Math.max(10, Math.round(currentBudget * (1 + percentChange / 100)));
+        const newBudget = calculateScaledBudget(campaign.budget || 50, percentChange);
         await handleUpdateCampaign(id, { budget: newBudget });
       }
     }
@@ -575,7 +581,9 @@ export default function Campaigns() {
                               </div>
                             </div>
                           </td>
-                          <td style={{ fontWeight: 600 }}>{formatSpend(c.spend)}</td>
+                          <td>
+                            <span className={styles.spendVal}>{formatSpend(c.spend)}</span>
+                          </td>
                           <td style={{ color: cpaNum > 15 ? 'var(--color-danger)' : 'inherit' }}>
                             {formatCpa(c.cpa)}
                           </td>
@@ -739,7 +747,20 @@ export default function Campaigns() {
         </div>
 
         {/* Auto-Rules Section */}
-        <h2 className={styles.rulesSectionTitle}>Автоматичні правила захисту бюджету (Auto-Rules)</h2>
+        <div className={styles.rulesHeaderRow}>
+          <h2 className={styles.rulesSectionTitle}>Автоматичні правила захисту бюджету (Auto-Rules)</h2>
+          <button
+            type="button"
+            className={styles.runRulesBtn}
+            onClick={() => handleApplyAutoRules({ cpaGuardActive, roasScalerActive })}
+            title="Виконати перевірку KPI та застосувати активні автоправила до кампаній"
+          >
+            <Shield size={14} />
+            <span>
+              Застосувати автоправила ({autoRulesPreview.campaignsToPause.length + autoRulesPreview.campaignsToScale.length})
+            </span>
+          </button>
+        </div>
         <div className={styles.rulesGrid}>
           {/* Rule 1 */}
           <div className={styles.ruleCard}>

@@ -1,6 +1,6 @@
 // Mock API Service for MkV Sales Manager CRM
 // Simulates asynchronous REST API calls with LocalStorage persistence
-import { generateSmartStoryboard } from './aiScriptEngine';
+import { generateSmartStoryboard } from './aiScriptEngine.js';
 
 const STORAGE_KEYS = {
   CAMPAIGNS: 'mkv_campaigns_v1',
@@ -210,6 +210,23 @@ export const mockApi = {
     await new Promise((r) => setTimeout(r, 100));
     const current = getStorage(STORAGE_KEYS.CAMPAIGNS, initialCampaigns);
     const updated = current.filter((c) => c.id !== id);
+    setStorage(STORAGE_KEYS.CAMPAIGNS, updated);
+    return updated;
+  },
+
+  async applyAutoRules({ pauseIds = [], scaleMap = {} }) {
+    await new Promise((r) => setTimeout(r, 180));
+    const current = getStorage(STORAGE_KEYS.CAMPAIGNS, initialCampaigns);
+    const pauseSet = new Set(pauseIds);
+    const updated = current.map((c) => {
+      if (pauseSet.has(c.id)) {
+        return { ...c, active: false };
+      }
+      if (scaleMap[c.id] !== undefined) {
+        return { ...c, budget: scaleMap[c.id] };
+      }
+      return c;
+    });
     setStorage(STORAGE_KEYS.CAMPAIGNS, updated);
     return updated;
   },

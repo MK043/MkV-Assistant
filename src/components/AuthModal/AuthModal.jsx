@@ -4,7 +4,16 @@ import { useApp } from '../../context/AppContext';
 import styles from './AuthModal.module.css';
 
 export default function AuthModal() {
-  const { isAuthModalOpen, setIsAuthModalOpen, handleLogin } = useApp();
+  const {
+    isAuthModalOpen,
+    setIsAuthModalOpen,
+    handleLogin,
+    handleOAuthLogin,
+    handleForgotPassword,
+    isAuthLoading,
+    authError,
+    clearAuthError,
+  } = useApp();
   const [email, setEmail] = useState('mykhailo.bahyn@student.uzhnu.edu.ua');
   const [token, setToken] = useState('mkv_live_token_sec_991823');
   const [rememberMe, setRememberMe] = useState(true);
@@ -12,24 +21,38 @@ export default function AuthModal() {
 
   if (!isAuthModalOpen) return null;
 
+  const handleClose = () => {
+    clearAuthError();
+    setIsAuthModalOpen(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await handleLogin(email);
+    try {
+      await handleLogin(email, token);
+    } catch {
+      // Error state is handled centrally by useAuth hook
+    }
   };
 
   const handleOAuth = async (provider) => {
-    await handleLogin(`user_${provider.toLowerCase()}@business.mkv`);
+    try {
+      await handleOAuthLogin(provider);
+    } catch {
+      // Error state is handled centrally by useAuth hook
+    }
   };
 
-  const handleForgot = () => {
+  const handleForgot = async () => {
+    await handleForgotPassword(email);
     setResetSent(true);
     setTimeout(() => setResetSent(false), 4000);
   };
 
   return (
-    <div className={styles.overlay} onClick={() => setIsAuthModalOpen(false)}>
+    <div className={styles.overlay} onClick={handleClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className={styles.closeBtn} onClick={() => setIsAuthModalOpen(false)}>
+        <button type="button" className={styles.closeBtn} onClick={handleClose}>
           <X size={18} />
         </button>
 
@@ -38,10 +61,20 @@ export default function AuthModal() {
         <p className={styles.subtitle}>Платформа управління рекламою Meta Ads та TikTok Ads</p>
 
         <div className={styles.socialButtons}>
-          <button type="button" className={styles.metaBtn} onClick={() => handleOAuth('Meta')}>
+          <button
+            type="button"
+            className={styles.metaBtn}
+            disabled={isAuthLoading}
+            onClick={() => handleOAuth('Meta')}
+          >
             <strong>f</strong> Продовжити через Meta Business
           </button>
-          <button type="button" className={styles.googleBtn} onClick={() => handleOAuth('Google')}>
+          <button
+            type="button"
+            className={styles.googleBtn}
+            disabled={isAuthLoading}
+            onClick={() => handleOAuth('Google')}
+          >
             <strong>G</strong> Увійти за допомогою Google Workspace
           </button>
         </div>
@@ -59,7 +92,10 @@ export default function AuthModal() {
                 required
                 className={styles.input}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  clearAuthError();
+                  setEmail(e.target.value);
+                }}
               />
               <CheckCircle2 size={16} className={styles.validIcon} />
             </div>
@@ -73,7 +109,10 @@ export default function AuthModal() {
                 required
                 className={styles.input}
                 value={token}
-                onChange={(e) => setToken(e.target.value)}
+                onChange={(e) => {
+                  clearAuthError();
+                  setToken(e.target.value);
+                }}
               />
             </div>
           </div>
@@ -85,7 +124,7 @@ export default function AuthModal() {
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
               />
-              <span>Запам'ятати мене на цьому пристрої</span>
+              <span>Запам&apos;ятати мене на цьому пристрої</span>
             </label>
             <span
               className={styles.forgotLink}
@@ -97,14 +136,16 @@ export default function AuthModal() {
             </span>
           </div>
 
+          {authError && <div className={styles.errorBanner}>{authError}</div>}
+
           {resetSent && (
-            <div style={{ fontSize: '12px', color: 'var(--color-success)', marginBottom: '12px', textAlign: 'center' }}>
+            <div className={styles.successBanner}>
               ✓ Посилання для відновлення надіслано на вказану пошту
             </div>
           )}
 
-          <button type="submit" className={styles.submitBtn}>
-            Увійти до панелі таргетолога
+          <button type="submit" className={styles.submitBtn} disabled={isAuthLoading}>
+            {isAuthLoading ? 'Авторизація через API...' : 'Увійти до панелі таргетолога'}
           </button>
         </form>
 

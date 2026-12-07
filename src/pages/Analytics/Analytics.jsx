@@ -4,36 +4,22 @@ import Navbar from '../../components/Navbar/Navbar';
 import MetricCard from '../../components/MetricCard/MetricCard';
 import RoasCalculator from '../../components/RoasCalculator/RoasCalculator';
 import { useApp } from '../../context/AppContext';
+import { calculatePortfolioMetrics } from '../../services/businessLogic';
 import styles from './Analytics.module.css';
 
 export default function Analytics() {
   const { campaigns, searchQuery, activePlatformFilter, dateRange, setDateRange } = useApp();
 
-  const filteredCampaigns = campaigns.filter((c) => {
-    const matchesSearch = c.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesPlatform = activePlatformFilter === 'all' || c.platform === activePlatformFilter;
-    return matchesSearch && matchesPlatform;
-  });
-
-  const dateMultiplier = {
-    'Сьогодні': 0.08,
-    'Останні 7 днів': 0.28,
-    'Останні 30 днів': 1.0,
-    'Останні 90 днів': 2.9,
-  }[dateRange] || 1.0;
-
-  const rawSpend = filteredCampaigns.reduce((acc, c) => acc + (c.spend || 0), 0) || 14820;
-  const rawLeads = filteredCampaigns.reduce((acc, c) => acc + (c.leads || 0), 0) || 1240;
-
-  const totalSpend = Math.round(rawSpend * dateMultiplier);
-  const totalLeads = Math.round(rawLeads * dateMultiplier);
-  const avgRoas = filteredCampaigns.length
-    ? (filteredCampaigns.reduce((acc, c) => acc + Number(c.roas || 3.5), 0) / filteredCampaigns.length).toFixed(2)
-    : '3.82';
-  const cpl = totalLeads > 0 ? (totalSpend / totalLeads).toFixed(2) : '11.95';
-
-  const metaSpend = Math.round(8920 * dateMultiplier);
-  const tikTokSpend = Math.round(5900 * dateMultiplier);
+  const {
+    filteredCampaigns,
+    totalSpend,
+    totalLeads,
+    avgRoas,
+    cpl,
+    metaSpend,
+    tikTokSpend,
+    multiplier: dateMultiplier,
+  } = calculatePortfolioMetrics(campaigns, dateRange, activePlatformFilter, searchQuery);
 
   return (
     <div>

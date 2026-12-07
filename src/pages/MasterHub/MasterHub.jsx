@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart3, Clapperboard, Rocket, Flame, ArrowRight, Activity, RefreshCw } from 'lucide-react';
 import Navbar from '../../components/Navbar/Navbar';
 import { useApp } from '../../context/AppContext';
+import { calculatePortfolioMetrics } from '../../services/businessLogic';
 import styles from './MasterHub.module.css';
 
 export default function MasterHub() {
@@ -18,9 +19,10 @@ export default function MasterHub() {
   } = useApp();
 
   const activeCampaigns = campaigns.filter((c) => c.active);
-  const totalSpend = campaigns.reduce((acc, c) => acc + (c.spend || 0), 14820);
-  const totalLeads = campaigns.reduce((acc, c) => acc + (c.leads || 0), 1240);
-  const avgRoas = (campaigns.reduce((acc, c) => acc + Number(c.roas || 3.5), 0) / (campaigns.length || 1)).toFixed(2);
+  const metrics = calculatePortfolioMetrics(campaigns, 'Останні 30 днів', 'all');
+  const totalSpend = metrics.totalSpend;
+  const totalLeads = metrics.totalLeads;
+  const avgRoas = metrics.avgRoas;
 
   return (
     <div>

@@ -1,14 +1,62 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { mockApi } from '../services/mockApi';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  useAuth,
+  useCampaignsQuery,
+  useCreateCampaignMutation,
+  useUpdateCampaignMutation,
+  useToggleCampaignMutation,
+  useDuplicateCampaignMutation,
+  useDeleteCampaignMutation,
+  useLiveSyncMutation,
+  useApplyAutoRulesMutation,
+  useStoryboardQuery,
+  useGenerateStoryboardMutation,
+  useAddCustomSceneMutation,
+  useFatigueQuery,
+  useRotateHookMutation,
+  useAddCreativeMutation,
+} from '../hooks';
 
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const [campaigns, setCampaigns] = useState([]);
-  const [storyboard, setStoryboard] = useState(null);
-  const [fatigue, setFatigue] = useState(null);
-  const [user, setUser] = useState({ name: 'Михайло Багин', email: 'mykhailo.bahyn@student.uzhnu.edu.ua', role: 'Студент ІПЗ-1 • УжНУ', isLoggedIn: true });
-  
+  // Server state powered by TanStack Query + Fetch custom hooks
+  const {
+    user,
+    token,
+    isAuthenticated,
+    isAuthLoading,
+    authError,
+    clearAuthError,
+    login,
+    loginWithOAuth,
+    logout,
+    requestPasswordReset,
+  } = useAuth();
+
+  const campaignsQuery = useCampaignsQuery();
+  const storyboardQuery = useStoryboardQuery();
+  const fatigueQuery = useFatigueQuery();
+
+  const createCampaignMutation = useCreateCampaignMutation();
+  const updateCampaignMutation = useUpdateCampaignMutation();
+  const toggleCampaignMutation = useToggleCampaignMutation();
+  const duplicateCampaignMutation = useDuplicateCampaignMutation();
+  const deleteCampaignMutation = useDeleteCampaignMutation();
+  const liveSyncMutation = useLiveSyncMutation();
+  const applyAutoRulesMutation = useApplyAutoRulesMutation();
+
+  const generateStoryboardMutation = useGenerateStoryboardMutation();
+  const addCustomSceneMutation = useAddCustomSceneMutation();
+
+  const rotateHookMutation = useRotateHookMutation();
+  const addCreativeMutation = useAddCreativeMutation();
+
+  const campaigns = campaignsQuery.data ?? [];
+  const storyboard = storyboardQuery.data ?? null;
+  const fatigue = fatigueQuery.data ?? null;
+  const isLoading = campaignsQuery.isLoading || storyboardQuery.isLoading || fatigueQuery.isLoading;
+
   // UI States
   const [searchQuery, setSearchQuery] = useState('');
   const [activePlatformFilter, setActivePlatformFilter] = useState('all'); // 'all' | 'Meta Ads' | 'TikTok Ads'
@@ -18,120 +66,113 @@ export function AppProvider({ children }) {
   const [editingCampaign, setEditingCampaign] = useState(null);
   const [liveAlert, setLiveAlert] = useState(null);
   const [liveSyncActive, setLiveSyncActive] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadInitialData() {
-      setIsLoading(true);
-      try {
-        const [cData, sData, fData, uData] = await Promise.all([
-          mockApi.getCampaigns(),
-          mockApi.getStoryboard(),
-          mockApi.getFatigueData(),
-          mockApi.getUser(),
-        ]);
-        setCampaigns(cData);
-        setStoryboard(sData);
-        setFatigue(fData);
-        setUser(uData);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadInitialData();
+  const triggerAlert = useCallback((message) => {
+    setLiveAlert(message);
+    setTimeout(() => {
+      setLiveAlert((curr) => (curr === message ? null : curr));
+    }, 4500);
   }, []);
 
   const handleCreateCampaign = async (campaignData) => {
-    const created = await mockApi.addCampaign(campaignData);
-    setCampaigns((prev) => [created, ...prev]);
+    const created = await createCampaignMutation.mutateAsync(campaignData);
     triggerAlert(`Кампанію «${created.name}» створено та активовано в аукціоні.`);
   };
 
   const handleUpdateCampaign = async (id, fields) => {
-    const updated = await mockApi.updateCampaign(id, fields);
-    setCampaigns((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    const updated = await updateCampaignMutation.mutateAsync({ id, fields });
     setEditingCampaign(null);
-    triggerAlert(`Кампанію «${updated.name}» успішно оновлено.`);
+    if (updated) {
+      triggerAlert(`Кампанію «${updated.name}» успішно оновлено.`);
+    }
   };
 
   const handleDuplicateCampaign = async (id) => {
-    const duplicated = await mockApi.duplicateCampaign(id);
+    const duplicated = await duplicateCampaignMutation.mutateAsync(id);
     if (duplicated) {
-      setCampaigns((prev) => [duplicated, ...prev]);
       triggerAlert(`Створено дублікат кампанії «${duplicated.name}».`);
     }
   };
 
   const handleDeleteCampaign = async (id) => {
     const target = campaigns.find((c) => c.id === id);
-    await mockApi.deleteCampaign(id);
-    setCampaigns((prev) => prev.filter((c) => c.id !== id));
+    await deleteCampaignMutation.mutateAsync(id);
     triggerAlert(`Кампанію «${target?.name || id}» архівовано/видалено.`);
   };
 
-  const handleSimulateLiveTick = async () => {
-    const result = await mockApi.simulateLiveTick();
-    setCampaigns(result.campaigns);
-    triggerAlert(`Live Sync: +${result.addedLeads} лідів, +$${result.addedSpend} витрат зафіксовано в реальному часі.`);
-  };
+  const handleSimulateLiveTick = useCallback(async () => {
+    const result = await liveSyncMutation.mutateAsync();
+    triggerAlert(
+      `Live Sync: +${result.addedLeads} лідів, +$${result.addedSpend} витрат зафіксовано в реальному часі.`
+    );
+  }, [liveSyncMutation, triggerAlert]);
 
-  const handleAddCustomScene = async (scene) => {
-    const updated = await mockApi.addCustomScene(scene);
-    setStoryboard(updated);
-    triggerAlert(`Сцену №${updated.scenes.length} додано до розкадровки.`);
-  };
+  const handleApplyAutoRules = async ({ cpaGuardActive, roasScalerActive }) => {
+    const { evaluation } = await applyAutoRulesMutation.mutateAsync({
+      campaigns,
+      cpaGuardActive,
+      roasScalerActive,
+    });
 
-  const triggerAlert = (message) => {
-    setLiveAlert(message);
-    setTimeout(() => {
-      setLiveAlert((curr) => (curr === message ? null : curr));
-    }, 4500);
+    if (!evaluation.hasActions) {
+      triggerAlert('Auto-Rules: усі активні кампанії в межах безпечних KPI. Зміни не потрібні.');
+      return evaluation;
+    }
+
+    const pausedCount = evaluation.campaignsToPause.length;
+    const scaledCount = evaluation.campaignsToScale.length;
+    triggerAlert(
+      `Auto-Rules виконано: поставлено на паузу ${pausedCount}, масштабовано (+20%) ${scaledCount}, збережено $${evaluation.savedBudgetEstimate}/день.`
+    );
+    return evaluation;
   };
 
   // Background Live Sync Simulator
   useEffect(() => {
-    if (!liveSyncActive) return;
+    if (!liveSyncActive) return undefined;
     const interval = setInterval(() => {
       handleSimulateLiveTick();
     }, 7000);
     return () => clearInterval(interval);
-  }, [liveSyncActive]);
+  }, [liveSyncActive, handleSimulateLiveTick]);
 
   const handleToggleCampaign = async (id) => {
-    // optimistic update
-    setCampaigns((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c))
-    );
-    await mockApi.toggleCampaign(id);
+    await toggleCampaignMutation.mutateAsync(id);
   };
 
   const handleGenerateStoryboard = async (params) => {
-    const generated = await mockApi.generateStoryboard(params);
-    setStoryboard(generated);
-    return generated;
+    return generateStoryboardMutation.mutateAsync(params);
+  };
+
+  const handleAddCustomScene = async (scene) => {
+    const updated = await addCustomSceneMutation.mutateAsync(scene);
+    triggerAlert(`Сцену №${updated.scenes.length} додано до розкадровки.`);
+    return updated;
   };
 
   const handleRotateHook = async (selectedVariant, creativeId = 3) => {
-    const updated = await mockApi.rotateHook(selectedVariant, creativeId);
-    setFatigue(updated);
-    return updated;
+    return rotateHookMutation.mutateAsync({ selectedVariant, creativeId });
   };
 
   const handleAddCreativeToFatigue = async (creativeData) => {
-    const updated = await mockApi.addCreativeToFatigue(creativeData);
-    setFatigue(updated);
-    return updated;
+    return addCreativeMutation.mutateAsync(creativeData);
   };
 
-  const handleLogin = async (email) => {
-    const loggedUser = await mockApi.login(email);
-    setUser(loggedUser);
+  const handleLogin = async (email, passwordToken) => {
+    await login(email, passwordToken);
     setIsAuthModalOpen(false);
+    triggerAlert(`Авторизовано як ${email}. Сеанс захищено токеном.`);
+  };
+
+  const handleOAuthLogin = async (provider) => {
+    await loginWithOAuth(provider);
+    setIsAuthModalOpen(false);
+    triggerAlert(`Успішний вхід через ${provider} OAuth.`);
   };
 
   const handleLogout = async () => {
-    const guest = await mockApi.logout();
-    setUser(guest);
+    await logout();
+    triggerAlert('Ви вийшли з робочого кабінету.');
   };
 
   const togglePlatform = (platform) => {
@@ -145,6 +186,11 @@ export function AppProvider({ children }) {
         storyboard,
         fatigue,
         user,
+        token,
+        isAuthenticated,
+        isAuthLoading,
+        authError,
+        clearAuthError,
         searchQuery,
         setSearchQuery,
         activePlatformFilter,
@@ -162,18 +208,23 @@ export function AppProvider({ children }) {
         liveSyncActive,
         setLiveSyncActive,
         isLoading,
+        isFetchingCampaigns: campaignsQuery.isFetching,
+        refetchCampaigns: campaignsQuery.refetch,
         handleCreateCampaign,
         handleUpdateCampaign,
         handleDuplicateCampaign,
         handleDeleteCampaign,
         handleSimulateLiveTick,
+        handleApplyAutoRules,
         handleAddCustomScene,
         handleToggleCampaign,
         handleGenerateStoryboard,
         handleRotateHook,
         handleAddCreativeToFatigue,
         handleLogin,
+        handleOAuthLogin,
         handleLogout,
+        handleForgotPassword: requestPasswordReset,
       }}
     >
       {children}
