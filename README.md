@@ -15,6 +15,8 @@
 * 📄 **[Лабораторна робота №3 — Каркас (структура) проєкту](ЗВІТИ_ДО_ЛАБОРАТОРНИХ_РОБІТ/Laboratorna_Robota_3_Bahyn_MkV_Sales_Manager.docx)** *(Архітектура React 18 + Vite, ESLint, Prettier, Husky, Cypress)*
 * 📄 **[Лабораторна робота №4 — Базова верстка та компоненти](ЗВІТИ_ДО_ЛАБОРАТОРНИХ_РОБІТ/Laboratorna_Robota_4_Bahyn_MkV_Sales_Manager.docx)** *(5 робочих сторінок, модульні стилі CSS Modules, сувора відмова від сторонніх CSS-фреймворків)*
 * 📄 **[Лабораторна робота №5 — Клієнтська маршрутизація](ЗВІТИ_ДО_ЛАБОРАТОРНИХ_РОБІТ/Laboratorna_Robota_5_Bahyn_MkV_Sales_Manager.docx)** *(React Router DOM v6, активні стани NavLink, екран 404, персистентний Mock API)*
+* 📄 **[Лабораторна робота №6 — Бізнес-логіка та користувацькі хуки](ЗВІТИ_ДО_ЛАБОРАТОРНИХ_РОБІТ/Laboratorna_Robota_6_Bahyn_MkV_Sales_Manager.docx)** *(Доменний рушій `businessLogic.js`, Fetch API клієнт, `useFetch`/`usePost`/`useAuth`, TanStack Query v5)*
+* 📄 **[Лабораторна робота №7 — Бекенд частина на базі Firebase](ЗВІТИ_ДО_ЛАБОРАТОРНИХ_РОБІТ/Laboratorna_Robota_7_Bahyn_MkV_Sales_Manager.docx)** *(Firebase Authentication Email/Password & Google OAuth, Cloud Firestore CRUD, автоматичне наповнення колекцій, Security Rules)*
 
 ---
 
@@ -26,7 +28,11 @@
 * **Лабораторна робота №4:** [`feature/lab4-modular-css-components`](https://github.com/MK043/MkV-Assistant/tree/feature/lab4-modular-css-components)  
   *Pull Request:* [Створити/Переглянути PR №4](https://github.com/MK043/MkV-Assistant/pull/new/feature/lab4-modular-css-components)
 * **Лабораторна робота №5:** [`feature/lab5-routing-navigation`](https://github.com/MK043/MkV-Assistant/tree/feature/lab5-routing-navigation)  
-  *Pull Request:* [Створити/Переглянути PR №5](https://github.com/MK043/MkV-Assistant/pull/new/feature/lab5-routing-navigation)
+  *Pull Request:* [Переглянути PR №2](https://github.com/MK043/MkV-Assistant/pull/2)
+* **Лабораторна робота №6:** [`feature/lab6-business-logic-hooks`](https://github.com/MK043/MkV-Assistant/tree/feature/lab6-business-logic-hooks)  
+  *Pull Request:* [Переглянути PR №5](https://github.com/MK043/MkV-Assistant/pull/5)
+* **Лабораторна робота №7:** [`feature/lab7-firebase-backend`](https://github.com/MK043/MkV-Assistant/tree/feature/lab7-firebase-backend)  
+  *Pull Request:* Firebase Auth + Cloud Firestore Backend (`mkv-sales-manager`)
 * **Основна стабільна гілка:** [`main`](https://github.com/MK043/MkV-Assistant/tree/main)
 
 ---
@@ -73,7 +79,7 @@
 * **Маршрутизація:** React Router DOM v6 (клієнтська маршрутизація, активні стани `<NavLink>`, редирект на `/hub`, захисний маршрут `*` зі сторінкою 404).
 * **Стилізація:** **Чисті CSS Modules (`*.module.css`)** та нативні CSS Custom Properties (`src/styles/variables.css`). Повна відмова від сторонніх CSS-фреймворків (Tailwind, Bootstrap) відповідно до вимог кафедри.
 * **Іконки:** Lucide React.
-* **Стан та дані:** React Context API (`AppContext.jsx`) + автономний Mock API (`mockApi.js`) із персистентністю у браузерному `localStorage`.
+* **Бекенд та дані (ЛР №6–7):** **Firebase Authentication** (Email/Password + Google OAuth + ID Token) та **Cloud Firestore** (`campaigns`, `appState`, `users`) у зв'язці з `@tanstack/react-query` v5 (`useQuery`, `useMutation`, оптимістичні оновлення) та єдиним `apiClient.js` з автономним fallback-режимом (`mockApi.js`).
 * **Якість коду:** ESLint (правила для React 18) та Prettier (стандартизоване форматування коду).
 * **Автоматизація:** Git Hooks через Husky (`.husky/pre-commit`) та `lint-staged`.
 * **Тестування:** Cypress (компонентне тестування віджетів та наскрізні E2E-тести навігації).

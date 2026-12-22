@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import styles from './Sidebar.module.css';
 
 export default function Sidebar() {
-  const { user, setIsAuthModalOpen, handleLogout } = useApp();
+  const { user, setIsAuthModalOpen, handleLogout, backendInfo } = useApp();
 
   const navItems = [
     { label: 'Огляд платформи', path: '/hub' },
@@ -72,7 +72,19 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={styles.userCard}>
+      <div className={styles.footerSection}>
+        <div
+          className={styles.backendBadge}
+          title={`Активний бекенд: ${backendInfo?.label || 'Firebase Cloud'}`}
+        >
+          <span className={styles.backendDot} />
+          <span className={styles.backendLabel}>
+            {backendInfo?.mode === 'firebase' ? 'Firebase Cloud' : backendInfo?.label || 'API'}
+          </span>
+          <span className={styles.backendProject}>{backendInfo?.projectId || 'firestore'}</span>
+        </div>
+
+        <div className={styles.userCard}>
         <div className={styles.avatar}>{getInitials(user.name)}</div>
         <div className={styles.userInfo}>
           <span className={styles.userName}>{user.name}</span>
@@ -83,6 +95,7 @@ export default function Sidebar() {
           style={{ backgroundColor: user.isLoggedIn ? 'var(--color-success)' : 'var(--text-disabled)' }}
           title={user.isLoggedIn ? 'Авторизовано в системі' : 'Гість'}
         />
+      </div>
       </div>
     </aside>
   );

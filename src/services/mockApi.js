@@ -10,7 +10,7 @@ const STORAGE_KEYS = {
   USER: 'mkv_user_v1',
 };
 
-const initialCampaigns = [
+export const initialCampaigns = [
   { id: 1, name: 'EcoCream_Broad_Traffic', platform: 'Meta Ads', isMeta: true, budget: 150, spend: 4120, leads: 396, cpa: 10.40, roas: 4.20, active: true },
   { id: 2, name: 'TikTok_Spark_TopHook', platform: 'TikTok Ads', isMeta: false, budget: 100, spend: 2650, leads: 270, cpa: 9.80, roas: 4.50, active: true },
   { id: 3, name: 'Retargeting_Catalog_UA', platform: 'Meta Ads', isMeta: true, budget: 60, spend: 1280, leads: 106, cpa: 12.10, roas: 3.80, active: true },
@@ -18,7 +18,7 @@ const initialCampaigns = [
   { id: 5, name: 'Old_Creative_Test_PL', platform: 'Meta Ads', isMeta: true, budget: 30, spend: 420, leads: 26, cpa: 16.20, roas: 2.10, active: false },
 ];
 
-const initialStoryboard = {
+export const initialStoryboard = {
   title: 'EcoCosmetics — Ранковий догляд',
   duration: '20 секунд',
   product: 'Натуральна сироватка для обличчя',
@@ -52,7 +52,7 @@ const initialStoryboard = {
   ],
 };
 
-const initialFatigue = {
+export const initialFatigue = {
   score: 24,
   statusLabel: 'Потребує оптимізації',
   frequency: '2.1x',

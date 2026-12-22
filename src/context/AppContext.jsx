@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { getBackendInfo } from '../services/apiClient';
 import {
   useAuth,
   useCampaignsQuery,
@@ -29,10 +30,12 @@ export function AppProvider({ children }) {
     authError,
     clearAuthError,
     login,
+    register,
     loginWithOAuth,
     logout,
     requestPasswordReset,
   } = useAuth();
+  const backendInfo = getBackendInfo();
 
   const campaignsQuery = useCampaignsQuery();
   const storyboardQuery = useStoryboardQuery();
@@ -161,7 +164,13 @@ export function AppProvider({ children }) {
   const handleLogin = async (email, passwordToken) => {
     await login(email, passwordToken);
     setIsAuthModalOpen(false);
-    triggerAlert(`Авторизовано як ${email}. Сеанс захищено токеном.`);
+    triggerAlert(`Авторизовано як ${email} через ${backendInfo.mode === 'firebase' ? 'Firebase Auth' : 'API'}.`);
+  };
+
+  const handleRegister = async (email, passwordToken, name) => {
+    await register(email, passwordToken, name);
+    setIsAuthModalOpen(false);
+    triggerAlert(`Створено новий акаунт ${email} у Firebase Authentication.`);
   };
 
   const handleOAuthLogin = async (provider) => {
@@ -222,9 +231,11 @@ export function AppProvider({ children }) {
         handleRotateHook,
         handleAddCreativeToFatigue,
         handleLogin,
+        handleRegister,
         handleOAuthLogin,
         handleLogout,
         handleForgotPassword: requestPasswordReset,
+        backendInfo,
       }}
     >
       {children}

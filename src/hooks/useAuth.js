@@ -1,11 +1,13 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient, getAuthToken, setAuthToken } from '../services/apiClient';
+import { getBackendMode } from '../services/firebase';
+import { firebaseAuthService, GUEST_USER } from '../services/firebaseAuth';
 import { validateAuthCredentials } from '../services/businessLogic';
 
 export const AUTH_QUERY_KEY = ['auth', 'me'];
 
-const DEFAULT_USER = {
+const FALLBACK_MOCK_USER = {
   name: 'Михайло Багин',
   email: 'mykhailo.bahyn@student.uzhnu.edu.ua',
   role: 'Студент ІПЗ-1 • УжНУ',
@@ -13,18 +15,32 @@ const DEFAULT_USER = {
 };
 
 /**
- * Custom hook for authentication workflow (login, OAuth, logout, password reset & JWT token persistence).
+ * Custom hook for authentication workflow (Firebase Auth Email/Password, Registration,
+ * Google OAuth, Password Reset, real-time onAuthStateChanged sync & ID Token persistence).
  */
 export function useAuth() {
   const queryClient = useQueryClient();
+  const isFirebaseMode = getBackendMode() === 'firebase';
   const [token, setTokenState] = useState(() => getAuthToken());
   const [authError, setAuthError] = useState(null);
 
   const userQuery = useQuery({
     queryKey: AUTH_QUERY_KEY,
     queryFn: () => apiClient.get('/auth/me'),
-    initialData: DEFAULT_USER,
+    initialData: isFirebaseMode ? GUEST_USER : FALLBACK_MOCK_USER,
+    staleTime: 60_000,
   });
+
+  // Subscribe to real-time Firebase Auth session state changes
+  useEffect(() => {
+    if (!isFirebaseMode) return undefined;
+    const unsubscribe = firebaseAuthService.subscribe(({ user: syncedUser, token: idToken }) => {
+      queryClient.setQueryData(AUTH_QUERY_KEY, syncedUser);
+      setAuthToken(idToken || null);
+      setTokenState(idToken || '');
+    });
+    return unsubscribe;
+  }, [isFirebaseMode, queryClient]);
 
   const loginMutation = useMutation({
     mutationFn: async ({ email, passwordToken }) => {
@@ -45,16 +61,37 @@ export function useAuth() {
     },
   });
 
-  const oauthMutation = useMutation({
-    mutationFn: async (provider) => {
-      const email = `user_${String(provider).toLowerCase()}@business.mkv`;
-      return apiClient.post('/auth/login', { email, provider });
+  const registerMutation = useMutation({
+    mutationFn: async ({ email, passwordToken, name }) => {
+      const validation = validateAuthCredentials({ email, token: passwordToken });
+      if (!validation.valid) {
+        throw new Error(validation.error);
+      }
+      return apiClient.post('/auth/register', { email, token: passwordToken, name });
     },
     onSuccess: (response) => {
       setAuthError(null);
       setAuthToken(response.token);
       setTokenState(response.token);
       queryClient.setQueryData(AUTH_QUERY_KEY, response.user);
+    },
+    onError: (err) => {
+      setAuthError(err?.message || 'Помилка реєстрації користувача.');
+    },
+  });
+
+  const oauthMutation = useMutation({
+    mutationFn: async (provider) => {
+      return apiClient.post('/auth/oauth', { provider });
+    },
+    onSuccess: (response) => {
+      setAuthError(null);
+      setAuthToken(response.token);
+      setTokenState(response.token);
+      queryClient.setQueryData(AUTH_QUERY_KEY, response.user);
+    },
+    onError: (err) => {
+      setAuthError(err?.message || 'Помилка OAuth-авторизації.');
     },
   });
 
@@ -70,13 +107,23 @@ export function useAuth() {
 
   const forgotPasswordMutation = useMutation({
     mutationFn: (email) => apiClient.post('/auth/forgot-password', { email }),
+    onError: (err) => {
+      setAuthError(err?.message || 'Не вдалося надіслати лист для відновлення пароля.');
+    },
   });
 
   const login = useCallback(
-    async (email, passwordToken = 'mkv_live_token_sec_991823') => {
+    async (email, passwordToken) => {
       return loginMutation.mutateAsync({ email, passwordToken });
     },
     [loginMutation]
+  );
+
+  const register = useCallback(
+    async (email, passwordToken, name = '') => {
+      return registerMutation.mutateAsync({ email, passwordToken, name });
+    },
+    [registerMutation]
   );
 
   const loginWithOAuth = useCallback(
@@ -99,17 +146,21 @@ export function useAuth() {
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
-  const user = userQuery.data || DEFAULT_USER;
+  const user = userQuery.data || (isFirebaseMode ? GUEST_USER : FALLBACK_MOCK_USER);
 
   return {
     user,
     token,
     isAuthenticated: Boolean(user?.isLoggedIn),
     isAuthLoading:
-      loginMutation.isPending || oauthMutation.isPending || logoutMutation.isPending,
+      loginMutation.isPending ||
+      registerMutation.isPending ||
+      oauthMutation.isPending ||
+      logoutMutation.isPending,
     authError,
     clearAuthError,
     login,
+    register,
     loginWithOAuth,
     logout,
     requestPasswordReset,
